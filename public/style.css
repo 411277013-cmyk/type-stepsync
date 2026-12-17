@@ -1046,3 +1046,33 @@ body.editor .stage .dancer .name { font-size: .2px; }
 body.editor .stage .dancer .initial { font-size: .26px; }
 body.editor .stage .tapenum { font-size: .23px; }
 body.editor .stage .label, body.editor .stage text.edge { font-size: .3px; }
+/* =====================================================================
+   v4 編排器手機版（寬度 760px 以下）：工具列分兩行、拍數不壓到舞台
+   ===================================================================== */
+@media (max-width: 760px) {
+  body.editor { font-size: 14px; }
+  body.editor .bar { height: auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 10px; }
+  body.editor .bar > .bar-zone:first-child { grid-column: 1; grid-row: 1; min-width: 0; }
+  body.editor .bar-center { grid-column: 2; grid-row: 1; margin: 0; }
+  body.editor .bar-tools { grid-column: 1 / -1; grid-row: 2; display: flex; justify-content: space-between; gap: 6px; min-width: 0; }
+  body.editor .bar-div { display: none; }
+  body.editor .brand { font-size: 16px; gap: 6px; }
+  body.editor .title-input { width: auto; min-width: 0; flex: 1 1 60px; font-size: 14px; }
+  body.editor .bar .icon { width: 30px; height: 30px; flex: none; }
+  body.editor .seg button { font-size: 13px; padding: 5px 9px; }
+  body.editor .tool { height: 34px; padding: 0 9px; font-size: 13px; }
+  body.editor .tool-group { flex: none; }
+  body.editor .room-btn { height: 36px; padding: 0 12px; font-size: 14px; white-space: nowrap; flex: none; }
+  body.editor .room-btn span { white-space: nowrap; }
+  body.editor .menu-wrap .dropdown { right: 0; left: auto; }
+  /* 舞台上方先留給拍數，不再重疊 */
+  body.editor .stagearea { height: auto; padding: 8px 10px 6px; display: flex; flex-direction: column; }
+  body.editor .hud { position: static; padding: 2px 4px 6px; gap: 10px; }
+  body.editor .hud-count span { font-size: 38px; }
+  body.editor .hud-now { font-size: 15px; }
+  body.editor .hud .muted, body.editor .hud small, body.editor .hud-next { font-size: 12.5px; }
+  body.editor .tabs button { font-size: 14px; }
+  body.editor .panel input:not([type=checkbox]):not([type=range]):not([type=color]), body.editor .panel select, body.editor .panel textarea { font-size: 16px; }
+  html:has(body.editor), body.editor { overflow-x: hidden; }
+}
+@media (max-width: 400px) { body.editor .brand { font-size: 0; gap: 0; } body.editor .brand .mark { margin-right: 2px; } }
