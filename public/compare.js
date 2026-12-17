@@ -33,6 +33,11 @@
       for (let j = i * hop; j < (i + 1) * hop; j += 2) s += data[j] * data[j];
       env[i] = Math.sqrt(s / (hop / 2));
     }
+    return onsetFrom(env);
+  }
+  /** 音量曲線 → 標準化後的「音量突然變大」曲線 */
+  function onsetFrom(env) {
+    const n = env.length;
     const on = new Float32Array(n);
     for (let i = 1; i < n; i++) on[i] = Math.max(0, env[i] - env[i - 1]);
     let mean = 0;
@@ -50,6 +55,10 @@
     const maxLen = 40 * FR;
     const bStart = b.length > maxLen ? Math.floor((b.length - maxLen) / 2) : 0;
     const seg = b.subarray(bStart, bStart + Math.min(maxLen, b.length));
+    return alignSeg(a, seg, bStart);
+  }
+  /** seg = 我們影片從第 bStart 格開始的一段 */
+  function alignSeg(a, seg, bStart) {
     let best = -Infinity, bestLag = 0, second = -Infinity;
     const scores = [];
     for (let lag = -seg.length + FR; lag < a.length - FR; lag++) {
@@ -76,6 +85,58 @@
     const ab = await file.arrayBuffer();
     return ctx.decodeAudioData(ab);
   }
+  // 備案：手機上直接解碼常失敗（iPhone 影片檔大、格式特殊），改成在背景用 2 倍速、無聲播放，邊播邊量音量
+  const LIVE_RATE = 2;
+  function makeProbe(file, ctx) {
+    const v = document.createElement('video');
+    v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', '');
+    v.src = URL.createObjectURL(file);
+    v.style.cssText = 'position:fixed;left:-20px;top:-20px;width:2px;height:2px;opacity:0;pointer-events:none';
+    document.body.appendChild(v);
+    // 在使用者按下按鈕的當下就接到「音量 0」的線路，iPhone 才允許之後在背景播放，而且不會發出聲音
+    const src = ctx.createMediaElementSource(v);
+    const proc = ctx.createScriptProcessor(512, 1, 1);
+    const mute = ctx.createGain(); mute.gain.value = 0;
+    src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+    const ready = v.play().then(() => v.pause()).catch(() => {});
+    return { v, proc, ready, done() { try { v.pause(); src.disconnect(); proc.disconnect(); } catch (e) {} URL.revokeObjectURL(v.src); v.remove(); } };
+  }
+  const waitEv = (el, ev, ms) => new Promise((r) => { const t = setTimeout(r, ms); el.addEventListener(ev, () => { clearTimeout(t); r(); }, { once: true }); });
+  async function liveOnset(ctx, probe, fromSec, durSec, onTick) {
+    const { v, proc } = probe;
+    await probe.ready; // 等「先試播一下」結束，免得它把正式播放暫停
+    if (v.readyState < 1) await waitEv(v, 'loadedmetadata', 8000);
+    if (!v.duration) throw new Error('no metadata');
+    const from = Math.max(0, Math.min(fromSec, v.duration - 1));
+    const end = Math.min(v.duration, from + durSec);
+    v.currentTime = from; await waitEv(v, 'seeked', 2000);
+    const perFrame = ctx.sampleRate / FR / LIVE_RATE;
+    const rms = []; let acc = 0, total = 0, inFrame = 0;
+    proc.onaudioprocess = (e) => {
+      if (v.paused || v.seeking) return;
+      const d = e.inputBuffer.getChannelData(0);
+      for (let i = 0; i < d.length; i++) {
+        acc += d[i] * d[i]; inFrame++; total++;
+        if (total >= (rms.length + 1) * perFrame) { rms.push(Math.sqrt(acc / inFrame)); acc = 0; inFrame = 0; }
+      }
+    };
+    v.playbackRate = LIVE_RATE; v.muted = false;
+    await v.play();
+    await new Promise((res, rej) => {
+      let last = -1, still = 0;
+      const iv = setInterval(() => {
+        onTick && onTick(v.currentTime - from, end - from);
+        if (v.ended || v.currentTime >= end - 0.05) { clearInterval(iv); res(); return; }
+        if (v.paused) v.play().catch(() => {});
+        if (v.currentTime === last) { if (++still > 20) { clearInterval(iv); rej(new Error('stalled')); } } else still = 0; // 卡住 5 秒就放棄
+        last = v.currentTime;
+      }, 250);
+    });
+    v.pause(); proc.onaudioprocess = null;
+    let sum = 0; rms.forEach((x) => { sum += x; });
+    if (rms.length < FR * 2 || sum === 0) throw new Error('silent');
+    return { on: onsetFrom(Float32Array.from(rms)), fromFrames: Math.round(from * FR) };
+  }
   window.StepSyncAlign = { envelope, crossAlign }; // 給測試用
 
   // ---------------------------------------------------------------
@@ -101,11 +162,13 @@
               <video id="cmpA" playsinline preload="auto"></video>
               <div class="cmp-tag">原版</div>
               <label class="cmp-pick primary btnlink">選原版影片<input type="file" accept="video/*" data-pick="a" hidden></label>
+              <button class="cmp-clear" data-clear="a" title="移除這支影片，重新選" aria-label="移除原版影片"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>換影片</span></button>
             </div>
             <div class="cmp-pane" data-k="b">
               <video id="cmpB" playsinline preload="auto"></video>
               <div class="cmp-tag ours">我們</div>
               <label class="cmp-pick primary btnlink">選我們拍的影片<input type="file" accept="video/*" data-pick="b" hidden></label>
+              <button class="cmp-clear" data-clear="b" title="移除這支影片，重新選" aria-label="移除我們的影片"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>換影片</span></button>
             </div>
           </div>
           <div class="cmp-ctrl">
@@ -196,6 +259,7 @@
         const k = inp.dataset.pick;
         S.files[k] = f;
         const v = k === 'a' ? A : B;
+        if (v.src && v.src.startsWith('blob:')) URL.revokeObjectURL(v.src);
         v.src = URL.createObjectURL(f);
         inp.closest('.cmp-pane').classList.add('loaded');
         v.addEventListener('loadedmetadata', () => {
@@ -203,6 +267,23 @@
           if (S.files.a && S.files.b) { $('#cmpAlignMsg', m).textContent = '兩支影片都選好了，按「自動對齊」讓系統找時間差。'; }
           sync(true); renderMarks();
         }, { once: true });
+      };
+    });
+    // 選錯影片：按「換影片」移除，再重新選
+    m.querySelectorAll('[data-clear]').forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const k = btn.dataset.clear;
+        const v = k === 'a' ? A : B;
+        A.pause(); B.pause();
+        if (v.src && v.src.startsWith('blob:')) URL.revokeObjectURL(v.src);
+        v.removeAttribute('src'); v.load();
+        S.files[k] = null;
+        const pane = btn.closest('.cmp-pane');
+        pane.classList.remove('loaded');
+        const inp = pane.querySelector('[data-pick]'); inp.value = '';
+        $('#cmpAlignMsg', m).textContent = k === 'a' ? '原版影片已移除，請重新選一支。' : '我們的影片已移除，請重新選一支。';
+        inp.click();
       };
     });
     // 可以把影片直接拖進去
@@ -217,7 +298,7 @@
         const dt = new DataTransfer(); dt.items.add(f); inp.files = dt.files; inp.onchange();
       });
       pane.addEventListener('click', (e) => {
-        if (e.target.closest('label')) return;
+        if (e.target.closest('label') || e.target.closest('.cmp-clear')) return;
         if (pane.classList.contains('loaded')) togglePlay();
       });
     });
@@ -309,17 +390,41 @@
       const msg = $('#cmpAlignMsg', m);
       msg.textContent = '分析音樂中…影片越長越久，大約幾秒到十幾秒。';
       $('#cmpAuto', m).disabled = true;
+      // 先在按下的當下準備好背景播放器（iPhone 需要），直接解碼失敗才會用到
+      let ctx = null, pa = null, pb = null;
       try {
-        const [ba, bb] = await Promise.all([decode(S.files.a), decode(S.files.b)]);
-        await new Promise((r) => setTimeout(r, 30));
-        const r = crossAlign(envelope(ba), envelope(bb));
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        ctx.resume();
+        pa = makeProbe(S.files.a, ctx); pb = makeProbe(S.files.b, ctx);
+      } catch (e) { ctx = null; }
+      const cleanup = () => { pa && pa.done(); pb && pb.done(); ctx && ctx.close && ctx.close().catch(() => {}); };
+      try {
+        let r;
+        const big = S.files.a.size + S.files.b.size > 300 * 1024 * 1024; // 太大的檔案直接解碼容易失敗
+        try {
+          if (big) throw new Error('too big');
+          const [ba, bb] = await Promise.all([decode(S.files.a), decode(S.files.b)]);
+          await new Promise((res) => setTimeout(res, 30));
+          r = crossAlign(envelope(ba), envelope(bb));
+        } catch (decodeErr) {
+          if (!ctx) throw decodeErr;
+          const dA = Math.min(A.duration || 180, 180), dB = B.duration || 40;
+          const fromB = dB > 40 ? (dB - 40) / 2 : 0;
+          const est = Math.ceil(Math.max(dA, Math.min(40, dB)) / LIVE_RATE);
+          msg.textContent = `改用背景播放的方式聽音樂（不會出聲），大約要 ${est} 秒，請稍等…`;
+          const tick = (t, T) => { msg.textContent = `背景聽音樂中（不會出聲）… ${Math.min(100, Math.round(t / T * 100))}%`; };
+          const [la, lb] = await Promise.all([liveOnset(ctx, pa, 0, dA, tick), liveOnset(ctx, pb, fromB, 40)]);
+          r = alignSeg(la.on, lb.on, lb.fromFrames);
+        }
+        cleanup();
         setOffset(r.offset);
         const ok = r.score > 0.15;
         msg.textContent = ok
           ? `對齊好了！${r.offset <= 0 ? `我們的影片是從原版第 ${Math.abs(r.offset).toFixed(2)} 秒的地方開始拍` : `我們的影片在原版開始前 ${r.offset.toFixed(2)} 秒就在錄了`}（吻合度 ${Math.round(r.score * 100)}%）。可以用下面的按鈕微調。`
           : `找到的時間差是 ${r.offset.toFixed(2)} 秒，但吻合度偏低（${Math.round(r.score * 100)}%），可能現場太吵。建議暫停在明顯的動作，用 ± 按鈕手動對齊。`;
       } catch (err) {
-        msg.textContent = '這個影片的聲音沒辦法分析（可能沒有聲音軌），請用手動對齊。';
+        cleanup();
+        msg.textContent = '這個影片的聲音沒辦法分析（可能沒有聲音軌，或瀏覽器不允許），請暫停在明顯的動作，用下面的 ± 按鈕手動對齊。';
       }
       $('#cmpAuto', m).disabled = false;
     };
