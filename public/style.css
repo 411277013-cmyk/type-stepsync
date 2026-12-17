@@ -1076,3 +1076,10 @@ body.editor .stage .label, body.editor .stage text.edge { font-size: .3px; }
   html:has(body.editor), body.editor { overflow-x: hidden; }
 }
 @media (max-width: 400px) { body.editor .brand { font-size: 0; gap: 0; } body.editor .brand .mark { margin-right: 2px; } }
+
+/* 原版對照：每支影片右上角的「換影片」 */
+.cmp-clear { position: absolute; top: 10px; right: 10px; z-index: 3; display: none; align-items: center; gap: 4px; height: 32px; padding: 0 10px 0 8px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .2) !important; background: rgba(10, 8, 16, .65) !important; color: #fff; font-size: 13px; font-weight: 600; backdrop-filter: blur(8px); pointer-events: auto; }
+.cmp-clear:hover { background: rgba(240, 97, 109, .85) !important; }
+.cmp-clear .ic { width: 15px; height: 15px; }
+.cmp-pane.loaded .cmp-clear { display: inline-flex; }
+.cmp-view.layout-onion .cmp-pane[data-k=b] .cmp-clear { top: 50px; }
