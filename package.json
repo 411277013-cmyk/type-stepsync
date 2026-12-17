@@ -1,0 +1,14 @@
+{
+  "name": "stepsync",
+  "version": "1.0.0",
+  "description": "StepSync 走位同步：熱舞隊形編排與排練現場同步系統",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/core.test.js && node test/room.test.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

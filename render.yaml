@@ -1,0 +1,9 @@
+# Render.com 免費部署設定（備案）：連結 GitHub repo 後選 Blueprint 就會自動套用
+services:
+  - type: web
+    name: stepsync
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
