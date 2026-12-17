@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1C0E3D">
+<title>StepSync 走位複習</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .viewer { max-width: 980px; margin: 0 auto; padding: 16px 18px 40px; }
+  .vh { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .vh h1 { margin: 0; font-size: 22px; }
+  .vh .meta { color: var(--dim); font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+  .chips button { border-radius: 20px; padding: 6px 12px; display: flex; align-items: center; }
+  .chips button.on { background: var(--tape); color: var(--curtain); font-weight: 700; }
+  .vgrid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; }
+  .vplayer { background: rgba(0, 0, 0, .2); border-radius: 16px; padding: 12px; }
+  .vplayer svg { width: 100%; height: auto; display: block; }
+  .vtop { display: flex; align-items: flex-end; gap: 14px; margin-bottom: 4px; }
+  .vtop .big { font-family: var(--num); font-weight: 900; font-size: 64px; line-height: .85; color: var(--amber); }
+  .vtop .now { font-weight: 700; font-size: 17px; }
+  .vtop .nx { color: var(--dim); font-size: 13px; }
+  .vbar { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .vbar input { flex: 1; accent-color: var(--amber); }
+  .err-box { padding: 40px; text-align: center; color: var(--dim); }
+  @media (max-width: 760px) { .vgrid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body class="light viewer glass">
+<div class="viewer">
+  <div class="vh">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>StepSync<small>走位複習</small></div>
+    <div><h1 id="vTitle">載入中…</h1><div id="vMeta" class="meta"></div></div>
+  </div>
+  <div id="vErr" class="err-box hidden"></div>
+  <div id="vMain" class="hidden">
+    <div class="muted small" style="margin-top:12px">你是哪一位？選了之後會標出你的位置和走位表</div>
+    <div id="vChips" class="chips"></div>
+    <div class="vgrid">
+      <div class="vplayer">
+        <div class="vtop"><span id="vCount" class="big">1-1</span><div><div id="vNow" class="now"></div><div id="vNext" class="nx"></div></div></div>
+        <svg id="vStage" class="stage" role="img" aria-label="舞台"></svg>
+        <div class="vbar">
+          <button id="vPlay" class="play small-play" aria-label="播放">▶</button>
+          <input id="vSeek" type="range" min="0" step="0.05" value="0" aria-label="時間">
+          <div class="seg small" role="group" aria-label="速度"><button data-r="0.5">0.5×</button><button data-r="1" class="on">1×</button></div>
+          <button id="vFlip" class="ghost small">面向台口</button>
+        </div>
+      </div>
+      <div>
+        <h3 class="sub" id="vListTitle" style="margin-top:0">隊形順序</h3>
+        <ul id="vList" class="mylist"></ul>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="core.js"></script>
+<script src="stage.js"></script>
+<script>
+(async function () {
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const id = new URLSearchParams(location.search).get('id');
+  let ch;
+  try {
+    const r = await fetch('/api/share/' + encodeURIComponent(id || ''));
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    ch = Core.normalize(j.ch);
+  } catch (e) {
+    $('#vTitle').textContent = '打不開這個連結';
+    $('#vErr').textContent = (e.message || '連結可能已經過期') + '。請跟隊長要新的分享連結。';
+    $('#vErr').classList.remove('hidden');
+    return;
+  }
+  document.title = `${ch.title}｜StepSync 走位複習`;
+  $('#vTitle').textContent = ch.title;
+  const fs = Core.sorted(ch);
+  $('#vMeta').textContent = `${ch.dancers.length} 位舞者，${fs.length} 個隊形，BPM ${ch.bpm}`;
+  $('#vMain').classList.remove('hidden');
+  let me = null;
+  try { me = localStorage.getItem('stepsync.view.' + id); } catch { /* ignore */ }
+  if (!ch.dancers.some((d) => d.id === me)) me = null;
+  let flip = false, playing = false, rate = 1, count = 0, t0 = 0, c0 = 0;
+  const max = Core.totalCounts(ch);
+  $('#vSeek').max = max;
+  const view = new StageView($('#vStage'));
+  const build = () => { view.setStage(ch.stage, { rotate: flip }); view.syncDancers(ch.dancers.map((d) => Object.assign({}, d, { label: Core.displayName(ch, d) }))); };
+  build();
+
+  function chips() {
+    $('#vChips').innerHTML = `<button data-id="" class="${me ? '' : 'on'}">全部</button>` + ch.dancers.map((d) =>
+      `<button data-id="${d.id}" class="${me === d.id ? 'on' : ''}"><i class="sw" style="background:${d.color}"></i>${esc(d.name)}</button>`).join('');
+  }
+  $('#vChips').onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    me = b.dataset.id || null;
+    try { localStorage.setItem('stepsync.view.' + id, me || ''); } catch { /* ignore */ }
+    chips(); list();
+  };
+  function list() {
+    $('#vListTitle').textContent = me ? '我的走位表' : '隊形順序';
+    $('#vList').innerHTML = fs.map((f, i) => {
+      const prev = fs[i - 1];
+      let detail = '';
+      if (me) {
+        const p = f.pos[me];
+        const moved = prev && prev.pos[me] && p && Core.dist(prev.pos[me], p) > 0.05;
+        detail = `<br>${Core.posLabel(p, flip ? 'dancer' : ch.viewpoint)}<br><span class="muted small">${!prev ? '開場位置' : moved ? `從 ${Core.countLabel(f.count - f.trans)} 開始${(w => w === '原地' ? '微調位置' : '往' + w + '走')(Core.moveWords(prev.pos[me], p, flip ? 'dancer' : ch.viewpoint))} ${f.trans} 拍` : '不用動'}</span>`;
+      }
+      return `<li data-c="${f.count}" style="cursor:pointer"><span class="at">${Core.countLabel(f.count)}</span><span><b>${i + 1}. ${esc(f.name)}</b>${detail}${f.notes ? `<br><span class="note">${esc(f.notes)}</span>` : ''}</span></li>`;
+    }).join('');
+  }
+  $('#vList').onclick = (e) => { const li = e.target.closest('li'); if (li) { seek(+li.dataset.c); } };
+  chips(); list();
+
+  const spb = () => 60 / ch.bpm;
+  function seek(c) { count = Math.max(0, Math.min(max, c)); t0 = performance.now(); c0 = count; }
+  $('#vSeek').oninput = (e) => seek(+e.target.value);
+  $('#vPlay').onclick = () => {
+    playing = !playing;
+    if (playing && count >= max - 0.01) count = 0;
+    seek(count);
+    $('#vPlay').textContent = playing ? '❚❚' : '▶';
+  };
+  document.querySelectorAll('[data-r]').forEach((b) => {
+    b.onclick = () => { seek(count); rate = +b.dataset.r; document.querySelectorAll('[data-r]').forEach((x) => x.classList.toggle('on', x === b)); };
+  });
+  $('#vFlip').onclick = () => { flip = !flip; $('#vFlip').textContent = flip ? '觀眾視角' : '面向台口'; build(); list(); };
+
+  function frame() {
+    if (playing) {
+      count = c0 + ((performance.now() - t0) / 1000 / spb()) * rate;
+      if (count >= max) { count = max; playing = false; $('#vPlay').textContent = '▶'; }
+    }
+    const pos = Core.positionsAt(ch, count);
+    let cur = fs[0];
+    fs.forEach((f) => { if (f.count <= count + 1e-6) cur = f; });
+    const nxt = fs[fs.indexOf(cur) + 1];
+    const moving = nxt && count >= nxt.count - nxt.trans;
+    $('#vCount').textContent = Core.countLabel(count);
+    $('#vNow').textContent = moving ? `換位中 → ${nxt.name}` : `${fs.indexOf(cur) + 1}. ${cur.name}`;
+    $('#vNext').textContent = nxt ? (moving ? `再 ${Math.max(0, Math.ceil(nxt.count - count - 1e-6))} 拍到位` : `下一個：${nxt.name}`) : '最後一個隊形';
+    $('#vSeek').value = count;
+    const paths = [];
+    if (nxt && count >= nxt.count - nxt.trans - 8) {
+      ch.dancers.forEach((d) => {
+        if (me && d.id !== me) return;
+        const a = cur.pos[d.id], b = nxt.pos[d.id];
+        if (a && b && Core.dist(a, b) > 0.05) paths.push({ from: moving ? pos[d.id] : a, to: b, mid: moving ? null : nxt.curve[d.id], faint: !me, bold: !!me });
+      });
+    }
+    view.drawPaths(paths);
+    view.update(pos, { self: me, targets: me && nxt ? { [me]: (moving ? nxt : cur).pos[me] } : null, absent: new Set(ch.absent) });
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

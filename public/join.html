@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1C0E3D">
+<title>StepSync 走位同步</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="member light glass">
+
+<div id="screenJoin" class="screen center">
+  <div class="brand"><span class="mark" aria-hidden="true"></span>StepSync</div>
+  <label class="muted" for="roomInput" style="text-align:center">輸入隊長畫面上的房號</label>
+  <input id="roomInput" class="code-input" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off">
+  <input id="nameInput" class="text-input" maxlength="12" placeholder="你的名字（隊長看得到）" autocomplete="nickname">
+  <button id="btnJoin" class="primary block big">加入排練房</button>
+  <p id="joinMsg" class="err" role="alert"></p>
+</div>
+
+<div id="screenPick" class="screen hidden">
+  <h2>你是哪一位？</h2>
+  <div id="pickList" class="pick"></div>
+  <p id="pickWait" class="muted hidden">等隊長分享舞碼…</p>
+</div>
+
+<!-- 團員：只看自己的走位 -->
+<div id="screenLive" class="screen live hidden">
+  <div class="mbar">
+    <span>房 <b id="mRoom"></b></span>
+    <span id="mDot" class="dot"></span>
+    <span>延遲 <b id="mRtt">-</b> ms</span>
+    <button id="btnVoice" class="voice-btn" title="跳舞時用聽的：換位前會唸「準備往左前，走 4 拍」">語音提示：關</button>
+    <button id="btnMenu" class="icon" aria-label="設定"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+  </div>
+  <div id="banner" class="banner hidden" role="status"></div>
+  <div class="who"><i id="meSwatch" class="sw"></i><b id="meName"></b><span id="mCount" class="mcount">1-1</span></div>
+  <div id="mBeats" class="mbeats" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i></div>
+  <div id="cue" class="cue" aria-live="polite">
+    <div id="cueArrow" class="cue-arrow hidden" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 20h24M20 9l11 11-11 11" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div id="cueMain" class="cue-main">等待開始</div>
+    <div id="cueSub" class="cue-sub"></div>
+    <div id="cueNext" class="cue-next"></div>
+    <div id="cueNote" class="cue-note"></div>
+  </div>
+  <div id="mProg" class="mprog">
+    <div class="seg small mmode" role="group" aria-label="模式">
+      <button id="modeSync" class="on">跟隊長同步</button><button id="modeSelf">自己看隊形</button>
+    </div>
+    <div class="mprog-top"><b id="mProgName">—</b><span id="mStatus" class="mstatus">等待隊長播放</span></div>
+    <div id="mProgBar" class="mprog-bar"><div id="mProgHead" class="mprog-head"></div></div>
+    <div class="mprog-foot"><span id="mProgAt">1-1</span><span id="mProgEnd"></span></div>
+    <div id="selfCtrl" class="selfctrl hidden">
+      <div class="self-row">
+        <button id="sPrev" class="icon big" aria-label="上一個隊形"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path d="M18 6l-9 6 9 6z" fill="currentColor"/></svg></button>
+        <button id="sPlay" class="play small-play" aria-label="播放">▶</button>
+        <button id="sNext" class="icon big" aria-label="下一個隊形"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14"/><path d="M6 6l9 6-9 6z" fill="currentColor"/></svg></button>
+        <div class="seg small" role="group" aria-label="速度"><button data-srate="0.5">0.5×</button><button data-srate="0.75">0.75×</button><button data-srate="1" class="on">1×</button></div>
+      </div>
+      <div id="sJump" class="sjump"></div>
+      <p class="muted small" style="margin:6px 0 0">自己練習不會影響其他人。隊長一按播放，會自動切回同步。</p>
+    </div>
+  </div>
+  <svg id="mStage" class="stage mstage" role="img" aria-label="舞台與我的位置"></svg>
+  <div id="mNear" class="mnear">
+    <div class="msec-title" id="mNearTitle">身邊的人</div>
+    <div id="mNearList" class="mnear-list"></div>
+  </div>
+  <div id="mNext" class="mnext">
+    <div class="msec-title">接下來</div>
+    <ol id="mNextList" class="mnext-list"></ol>
+  </div>
+  <div class="mactions">
+    <button id="btnFlip">切換成面向台口</button>
+    <button id="btnMine">我的走位表</button>
+    <button id="btnFlag" class="primary">回報問題</button>
+  </div>
+</div>
+
+<!-- 隊長的遙控器 -->
+<div id="screenRemote" class="screen remote hidden">
+  <div class="mbar"><span>遙控器・房 <b id="rRoom"></b></span><span id="rDot" class="dot"></span></div>
+  <div id="rBanner" class="banner hidden" role="status"></div>
+  <div id="rCount" class="rc-count">1-1</div>
+  <div id="rName" class="rc-name"></div>
+  <div class="rc-row">
+    <button data-cmd="prev" aria-label="上一個隊形"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path d="M18 6l-9 6 9 6z" fill="currentColor"/></svg></button>
+    <button data-cmd="toggle" id="rPlay" class="rc-play" aria-label="播放或暫停">▶</button>
+    <button data-cmd="next" aria-label="下一個隊形"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14"/><path d="M6 6l9 6-9 6z" fill="currentColor"/></svg></button>
+  </div>
+  <div class="rc-grid">
+    <button data-cmd="restart">這段重來</button>
+    <button data-cmd="loop" id="rLoop">循環這段</button>
+    <button data-cmd="countIn" id="rCountIn">倒數 5678</button>
+    <button data-cmd="metronome" id="rMetro">節拍器</button>
+    <button data-cmd="rate" data-value="0.5" class="rrate">0.5×</button>
+    <button data-cmd="rate" data-value="0.75" class="rrate">0.75×</button>
+    <button data-cmd="rate" data-value="1" class="rrate">1×</button>
+    <button data-cmd="ready">就位檢查</button>
+  </div>
+</div>
+
+<!-- 底部抽屜 -->
+<div id="sheetMenu" class="sheet hidden" role="dialog" aria-label="設定">
+  <h3>設定</h3>
+  <label>畫面延後 <b id="delayVal">0</b> ms<input id="delay" type="range" min="-300" max="600" step="10" value="0"></label>
+  <p class="muted small">音樂用藍牙喇叭播的話，聲音會比較慢，往右拉讓畫面配合音樂。</p>
+  <button id="btnRepick" class="block">換一位舞者</button>
+  <button class="block ghost" data-close>關閉</button>
+</div>
+<div id="sheetFlag" class="sheet hidden" role="dialog" aria-label="回報問題">
+  <h3>這裡怎麼了？</h3>
+  <p class="muted small">會記下現在這一拍（<b id="flagAt"></b>），傳給隊長。</p>
+  <div id="flagTags" class="tags"></div>
+  <input id="flagText" class="text-input" maxlength="80" placeholder="補充說明（可以不填）">
+  <button id="btnSendFlag" class="primary block big" disabled>送出</button>
+  <button class="block ghost" data-close>取消</button>
+</div>
+<div id="sheetMine" class="sheet hidden" role="dialog" aria-label="我的走位表">
+  <h3>我的走位表</h3>
+  <ul id="mineList" class="mylist"></ul>
+  <button class="block ghost" data-close>關閉</button>
+</div>
+<div id="readyOverlay" class="ready-overlay hidden" role="dialog" aria-label="就位檢查">
+  <h2>到你的位置了嗎？</h2>
+  <p id="readyPos" class="cue-sub"></p>
+  <button id="btnReadyOk" class="big-ok">我到位了</button>
+</div>
+
+<script src="core.js"></script>
+<script src="stage.js"></script>
+<script src="sync.js"></script>
+<script src="member.js"></script>
+</body>
+</html>

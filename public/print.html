@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>個人走位表｜StepSync</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #1E1720; --soft: #6B6170; --line: #DDD6CF; --amber: #8054ED; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; color: var(--ink); background: #EFEAE3; font-size: 12pt; }
+  .toolbar { position: sticky; top: 0; display: flex; gap: 12px; align-items: center; padding: 12px 20px; background: #1B1C21; color: #ECECF1; }
+  .toolbar select, .toolbar button { font: inherit; padding: 6px 12px; border-radius: 8px; border: 1px solid #555; background: #24252C; color: inherit; }
+  .toolbar button.primary { background: #8054ED; border-color: #8054ED; font-weight: 700; cursor: pointer; }
+  .page { width: 210mm; min-height: 297mm; margin: 16px auto; padding: 14mm 14mm; background: #fff; }
+  .head { display: flex; align-items: center; gap: 14px; border-bottom: 3px solid var(--ink); padding-bottom: 8px; margin-bottom: 10px; }
+  .swatch { width: 26px; height: 26px; border-radius: 50%; }
+  .head h1 { font-size: 26pt; margin: 0; line-height: 1; }
+  .head .meta { margin-left: auto; text-align: right; color: var(--soft); font-size: 10pt; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 9.5pt; color: var(--soft); font-weight: 500; border-bottom: 1px solid var(--line); padding: 4px 6px; }
+  td { border-bottom: 1px solid var(--line); padding: 7px 6px; vertical-align: middle; }
+  .at { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 17pt; color: #8054ED; white-space: nowrap; }
+  .nm { font-weight: 700; }
+  .how { color: var(--soft); font-size: 10.5pt; }
+  .note { font-size: 10.5pt; }
+  .map { width: 46mm; }
+  .map svg { width: 46mm; height: auto; display: block; }
+  tr { break-inside: avoid; }
+  @media print {
+    body { background: #fff; }
+    .toolbar { display: none; }
+    .page { margin: 0; width: auto; min-height: 0; padding: 0; page-break-after: always; }
+    @page { size: A4; margin: 12mm; }
+  }
+</style>
+</head>
+<body class="printpage">
+<div class="toolbar">
+  <b>個人走位表</b>
+  <select id="who" aria-label="要印誰"></select>
+  <button id="btnPrint" class="primary">列印／存成 PDF</button>
+  <span id="msg"></span>
+</div>
+<div id="pages"></div>
+<script src="core.js"></script>
+<script>
+(function () {
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let ch = null;
+  try { ch = Core.normalize(JSON.parse(localStorage.getItem('stepsync.choreo'))); } catch { /* ignore */ }
+  if (!ch || !ch.dancers.length) { document.getElementById('msg').textContent = '找不到舞碼，請從編排頁的「檔案 → 列印每個人的走位表」打開'; return; }
+  const who = document.getElementById('who');
+  who.innerHTML = '<option value="">全部的人（一人一頁）</option>' + ch.dancers.map((d) => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
+
+  function miniMap(f, prev, id) {
+    const { w, d } = ch.stage;
+    const sx = (p) => p.x, sy = (p) => d - p.y;
+    let s = `<svg viewBox="${-w / 2 - 0.2} -0.2 ${w + 0.4} ${d + 0.6}" xmlns="http://www.w3.org/2000/svg">`;
+    s += `<rect x="${-w / 2}" y="0" width="${w}" height="${d}" fill="#F4F1EC" stroke="#BDB4AA" stroke-width=".04"/>`;
+    s += `<line x1="0" y1="0" x2="0" y2="${d}" stroke="#D9CFC6" stroke-width=".04" stroke-dasharray=".15 .12"/>`;
+    s += `<line x1="${-w / 2}" y1="${d}" x2="${w / 2}" y2="${d}" stroke="#E59A1F" stroke-width=".1"/>`;
+    ch.dancers.forEach((dd) => {
+      const p = f.pos[dd.id];
+      if (!p || dd.id === id) return;
+      s += `<circle cx="${sx(p)}" cy="${sy(p)}" r=".22" fill="#CFC7BF"/>`;
+    });
+    const me = ch.dancers.find((x) => x.id === id);
+    const p = f.pos[id];
+    if (prev && prev.pos[id] && p && Core.dist(prev.pos[id], p) > 0.05) {
+      const a = prev.pos[id], m = f.curve[id];
+      const path = m
+        ? `M${sx(a)} ${sy(a)} Q${2 * sx(m) - (sx(a) + sx(p)) / 2} ${2 * sy(m) - (sy(a) + sy(p)) / 2} ${sx(p)} ${sy(p)}`
+        : `M${sx(a)} ${sy(a)} L${sx(p)} ${sy(p)}`;
+      s += `<path d="${path}" fill="none" stroke="#1E1720" stroke-width=".07" stroke-dasharray=".18 .12"/>`;
+      s += `<circle cx="${sx(a)}" cy="${sy(a)}" r=".16" fill="none" stroke="#1E1720" stroke-width=".05"/>`;
+    }
+    if (p) s += `<circle cx="${sx(p)}" cy="${sy(p)}" r=".34" fill="${me.color}" stroke="#1E1720" stroke-width=".06"/>`;
+    return s + '<text x="0" y="' + (d + 0.42) + '" font-size=".32" text-anchor="middle" fill="#6B6170">觀眾</text></svg>';
+  }
+
+  function render() {
+    const ids = who.value ? [who.value] : ch.dancers.map((d) => d.id);
+    const fs = Core.sorted(ch);
+    document.getElementById('pages').innerHTML = ids.map((id) => {
+      const me = ch.dancers.find((d) => d.id === id);
+      const rows = fs.map((f, i) => {
+        const prev = fs[i - 1];
+        const p = f.pos[id];
+        const moved = prev && prev.pos[id] && p && Core.dist(prev.pos[id], p) > 0.05;
+        const how = !prev ? '開場位置' : moved ? `${Core.countLabel(f.count - f.trans)} 開始走，走 ${f.trans} 拍${f.curve[id] ? '（弧線）' : ''}` : '不用動';
+        return `<tr><td class="at">${Core.countLabel(f.count)}</td>
+          <td><div class="nm">${i + 1}. ${esc(f.name)}</div><div>${Core.posLabel(p, ch.viewpoint)}</div><div class="how">${how}</div>
+          ${f.notes ? `<div class="note">備註：${esc(f.notes)}</div>` : ''}</td>
+          <td class="map">${miniMap(f, prev, id)}</td></tr>`;
+      }).join('');
+      return `<section class="page">
+        <div class="head"><span class="swatch" style="background:${me.color}"></span><h1>${esc(me.name)}</h1>
+          <div class="meta">${esc(ch.title)}<br>BPM ${ch.bpm}，共 ${fs.length} 個隊形</div></div>
+        <table><thead><tr><th>抵達</th><th>隊形與位置</th><th>舞台圖（黑點虛線＝從哪裡走來）</th></tr></thead><tbody>${rows}</tbody></table>
+      </section>`;
+    }).join('');
+  }
+  who.onchange = render;
+  document.getElementById('btnPrint').onclick = () => window.print();
+  render();
+})();
+</script>
+</body>
+</html>

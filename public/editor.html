@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StepSync 走位同步</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="editor">
+<header class="bar">
+  <div class="bar-zone">
+    <a class="brand" href="/" title="回首頁"><span class="mark" aria-hidden="true"></span>StepSync</a>
+    <span class="bar-div" aria-hidden="true"></span>
+    <input id="title" class="title-input" aria-label="舞碼名稱" title="點一下改名">
+    <button id="btnUndo" class="icon" title="復原（Ctrl+Z）" aria-label="復原"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+    <button id="btnRedo" class="icon" title="重做（Ctrl+Shift+Z）" aria-label="重做"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
+  </div>
+  <div class="bar-zone bar-center">
+    <div class="seg" role="group" aria-label="模式">
+      <button id="modeEdit" class="on">編排</button>
+      <button id="modeRehearse">排練現場</button>
+    </div>
+    <div class="seg" role="group" aria-label="視角">
+      <button id="view2d" class="on" title="從上往下看，可以拖曳">俯視</button>
+      <button id="view3d" title="從觀眾席看過去">觀眾席</button>
+    </div>
+  </div>
+  <div class="bar-zone bar-tools">
+    <div class="tool-group" role="group" aria-label="影片與檢視工具">
+      <button id="btnBoard" class="tool" title="所有隊形一次看"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>總覽</span></button>
+      <button id="btnVideo" class="tool" title="把走位疊在排練影片上"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 15l3-4 2 2 3-4"/><circle cx="16.5" cy="9" r="0" /></svg><span>影片對照</span></button>
+      <button id="btnCompare" class="tool" title="K-pop cover：跟原版練習室影片並排對照"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="8" height="14" rx="1.5"/><rect x="13" y="5" width="8" height="14" rx="1.5"/></svg><span>原版對照</span></button>
+      <button id="btnFollow" class="tool" title="一邊播原版、一邊開鏡頭跟著跳"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="10" r="2.5"/><path d="M8.5 17c.8-2 2-3 3.5-3s2.7 1 3.5 3"/></svg><span>鏡子跟跳</span></button>
+    </div>
+    <button id="btnShare" class="tool solo" title="產生團員在家複習用的連結"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg><span>分享</span></button>
+    <div class="menu-wrap">
+      <button id="btnFile" class="tool solo" title="開新、匯入、匯出、列印"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg><span>檔案</span></button>
+      <div id="fileMenu" class="dropdown hidden">
+        <button data-act="new">開新舞碼</button>
+        <button data-act="import">匯入舞碼（.json）</button>
+        <button data-act="export">匯出舞碼（.json）</button>
+        <button data-act="print">列印每個人的走位表</button>
+        <button data-act="video">匯出隊形影片（可發 IG／LINE）</button>
+      </div>
+    </div>
+    <input id="fileImport" type="file" accept=".json,application/json" hidden>
+    <button id="btnRoom" class="primary room-btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 000 12.8M18.4 5.6a9 9 0 010 12.8"/></svg><span>開排練房</span></button>
+  </div>
+</header>
+
+<main class="app">
+  <section class="stagearea">
+    <div class="hud">
+      <div class="hud-count"><span id="hudCount">1-1</span><small>八拍-拍</small></div>
+      <div class="hud-info">
+        <div id="hudNow" class="hud-now"></div>
+        <div id="hudNext" class="hud-next"></div>
+        <div id="hudNote" class="hud-note"></div>
+      </div>
+    </div>
+    <svg id="stage" class="stage" role="img" aria-label="舞台"></svg>
+    <div id="countin" class="countin-ov hidden"></div>
+    <div id="hint" class="hint"></div>
+  </section>
+
+  <aside class="panel">
+    <nav class="tabs">
+      <button data-tab="formations" class="on">隊形</button>
+      <button data-tab="dancers">舞者</button>
+      <button data-tab="issues">檢查<span id="issueBadge" class="badge"></span></button>
+      <button data-tab="room">排練房<span id="flagBadge" class="badge"></span></button>
+      <button data-tab="settings">設定</button>
+    </nav>
+
+    <div class="tab" id="tab-formations">
+      <div id="inspector" class="inspector"></div>
+      <h3 class="sub">隊形順序</h3>
+      <ol id="formationList" class="flist"></ol>
+      <button id="btnAddFormation" class="primary block">新增隊形</button>
+      <p class="tip">拖曳舞台上的人來排位置；按住 Shift 點可以一次選好幾個人，用方向鍵微調。拉動路線中間的菱形，可以把直線走位改成弧線。</p>
+    </div>
+
+    <div class="tab hidden" id="tab-dancers">
+      <ul id="dancerList" class="dlist"></ul>
+      <button id="btnAddDancer" class="primary block">新增舞者</button>
+      <p id="absentNote" class="tip"></p>
+    </div>
+
+    <div class="tab hidden" id="tab-issues">
+      <p class="tip">每次修改都會自動檢查：途中相撞、靠太近、來不及走到、被前排擋住、站出舞台。點一下就會跳到那一拍。</p>
+      <div id="issueList"></div>
+    </div>
+
+    <div class="tab hidden" id="tab-room">
+      <div id="roomOff" class="room-off">
+        <p>開排練房之後，團員用手機掃 QR code 加入，就會只看到自己的走位，跟著這台電腦的音樂同步。</p>
+        <button id="btnRoom2" class="primary block">開排練房</button>
+      </div>
+      <div id="roomOn" class="hidden">
+        <div class="roomcard">
+          <div id="qr" class="qr"></div>
+          <div class="roominfo">
+            <div class="roomcode-label">房號</div>
+            <div id="roomCode" class="roomcode">----</div>
+            <div id="roomUrl" class="url"></div>
+            <div class="conn"><span id="roomStatus" class="dot"></span><span id="roomStatusText">連線中</span></div>
+          </div>
+        </div>
+        <button id="btnRemoteQr" class="ghost block small">顯示遙控器 QR code（隊長自己的手機掃）</button>
+        <div id="remoteBox" class="remotebox hidden">
+          <div id="qrRemote" class="qr"></div>
+          <div><p class="tip">用手機掃這個就能遙控播放、暫停、換段落。不要給團員掃。</p><div id="remoteUrl" class="url"></div></div>
+        </div>
+
+        <div class="readybar">
+          <button id="btnReady" class="primary">就位檢查</button>
+          <div id="readyStatus" class="muted">還沒開始</div>
+        </div>
+
+        <table class="members">
+          <thead><tr><th>團員</th><th>舞者</th><th>就位</th><th>延遲</th></tr></thead>
+          <tbody id="memberRows"></tbody>
+        </table>
+
+        <h3 class="sub">團員回報 <button id="btnClearFlags" class="link small">清掉已處理</button></h3>
+        <div id="flagList"></div>
+
+        <div class="netline">
+          <span>本機延遲 <b id="myRtt">-</b> ms，抖動 <b id="myJitter">-</b> ms</span>
+          <button id="btnCsv" class="link small">匯出網路量測 CSV</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab hidden" id="tab-settings">
+      <h3 class="sub">舞台</h3>
+      <label class="row">寬度（公尺）<input id="stageW" type="number" min="4" max="30" step="1"></label>
+      <label class="row">深度（公尺）<input id="stageD" type="number" min="3" max="20" step="1"></label>
+      <label class="row">左右以誰的角度
+        <select id="viewpoint"><option value="audience">觀眾</option><option value="dancer">舞者（面向觀眾）</option></select>
+      </label>
+      <label class="row"><span>拖曳時對齊格線（0.25 m）</span><input id="snap" type="checkbox" checked></label>
+      <h3 class="sub">檢查標準</h3>
+      <label class="row">最小間距（公尺）<input id="chkGap" type="number" min="0.2" max="2" step="0.1"></label>
+      <label class="row">最快移動（公尺／秒）<input id="chkSpeed" type="number" min="0.5" max="6" step="0.1"></label>
+    </div>
+  </aside>
+
+  <footer class="deck">
+    <div class="transport">
+      <button id="btnPrev" class="icon big" title="上一個隊形（,）" aria-label="上一個隊形"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14"/><path d="M18 6l-9 6 9 6z" fill="currentColor"/></svg></button>
+      <button id="btnPlay" class="play" aria-label="播放">▶</button>
+      <button id="btnNext" class="icon big" title="下一個隊形（.）" aria-label="下一個隊形"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14"/><path d="M6 6l9 6-9 6z" fill="currentColor"/></svg></button>
+      <div class="seg small" role="group" aria-label="速度">
+        <button data-rate="0.5">0.5×</button><button data-rate="0.75">0.75×</button><button data-rate="1" class="on">1×</button>
+      </div>
+      <button id="tCountIn" class="toggle on" title="播放前先倒數 5 6 7 8">倒數 5678</button>
+      <button id="tMetro" class="toggle" title="每一拍嗶一聲">節拍器</button>
+      <button id="tLoop" class="toggle" title="重複練目前這段換位">循環這段</button>
+      <div class="music">
+        <label class="filebtn">載入音樂<input id="fileMusic" type="file" accept="audio/*" hidden></label>
+        <span id="musicName" class="muted">沒有音樂時用節拍器計時</span>
+        <label>BPM <input id="bpm" type="number" min="40" max="240" step="0.1"></label>
+        <button id="btnTap" class="ghost small" title="跟著音樂點 4 下以上">點拍測速</button>
+        <label>第一拍 <input id="offset" type="number" step="0.01" min="0"> 秒</label>
+        <button id="btnSetOffset" class="ghost small" title="音樂播到第一拍時按">設成現在</button>
+      </div>
+    </div>
+    <canvas id="timeline" class="timeline"></canvas>
+  </footer>
+  <audio id="audio" preload="auto"></audio>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="core.js"></script>
+<script src="stage.js"></script>
+<script src="timeline.js"></script>
+<script src="sync.js"></script>
+<script src="editor.js"></script>
+<script src="extras.js"></script>
+<script src="compare.js"></script>
+<script src="follow.js"></script>
+</body>
+</html>

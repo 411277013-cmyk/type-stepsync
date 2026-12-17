@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0F0D15">
+<title>StepSync｜讓每一步，都在同一拍。</title>
+<meta name="description" content="從隊形編排到同步排練，專為舞者打造的練習工具。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="logo" href="/"><span class="logo-dots" aria-hidden="true"><i></i><i></i><i></i></span>StepSync</a>
+  <nav class="nav-links">
+    <a href="#editor">編排</a>
+    <a href="#sync">排練房</a>
+    <a href="#cover">原版對照</a>
+    <a href="#mirror">鏡子跟跳</a>
+  </nav>
+  <div class="nav-cta">
+    <a class="link-btn" href="/join.html">加入排練房</a>
+    <a class="btn btn-primary btn-sm" href="/app">開始編排</a>
+  </div>
+</header>
+
+<main>
+  <!-- ========== 首頁主視覺 ========== -->
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="hero-kicker"><span class="pulse" aria-hidden="true"></span>熱舞社、K-pop cover、舞團排練都適用</p>
+      <h1>讓每一步，<br>都在同一拍。</h1>
+      <p class="hero-sub">從隊形編排到同步排練，專為舞者打造的練習工具。隊長排好隊形放音樂，每個人的手機只顯示自己下一步往哪走。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="/app">開始編排</a>
+        <a class="btn btn-ghost" href="/join.html">加入排練房</a>
+      </div>
+      <ul class="hero-points">
+        <li>免下載，打開網址就能用</li>
+        <li>手機掃 QR code 加入</li>
+      </ul>
+    </div>
+
+    <div class="collage" aria-hidden="true">
+      <figure class="ph c-main lav" data-img="hero-main.webp" data-label="主視覺｜街舞穿搭的舞者"></figure>
+      <figure class="ph c-group peach" data-img="hero-group.webp" data-label="團體排練｜舞蹈教室"></figure>
+      <figure class="ph c-kpop mint" data-img="hero-kpop.webp" data-label="K-pop cover｜鏡面練習室"></figure>
+
+      <!-- 手機：真實的團員走位介面（跟著示範舞碼即時播放） -->
+      <div class="phone c-phone">
+        <div class="phone-screen" id="pScreen">
+          <div class="p-top"><span class="p-name"><i id="pDot"></i><b id="pName"></b></span><span class="p-count" id="pCount">1-1</span></div>
+          <div class="p-beats" id="pBeats"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i></div>
+          <div class="p-card" id="pCard">
+            <div class="p-arrow" id="pArrow"><svg viewBox="0 0 40 40"><path d="M7 20h24M21 10l10 10-10 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <b id="pMain">原地</b>
+            <span id="pSub"></span>
+          </div>
+          <svg class="p-stage" id="pStage" viewBox="-5.3 -0.3 10.6 6.6"></svg>
+        </div>
+      </div>
+
+      <div class="chip chip-beat"><span class="chip-dot"></span>倒數 5・6・7・8</div>
+      <div class="chip chip-near"><small>左邊</small><b>小晴</b><em>1.5 m</em></div>
+    </div>
+  </section>
+
+  <div class="usecases">
+    <span>適合</span>
+    <b>熱舞社成發</b><b>K-pop cover</b><b>街頭快閃拍攝</b><b>舞團日常排練</b><b>畢業典禮表演</b>
+  </div>
+
+  <!-- ========== 1. 智慧隊形編排：大幅介面截圖 ========== -->
+  <section class="feat feat-editor" id="editor">
+    <div class="feat-head">
+      <span class="feat-no">01</span>
+      <h2>拖一拖，隊形就排好了</h2>
+      <p>舞台、八拍時間軸、音樂波形都在同一個畫面。用「八拍-拍」計時、0 2 4 6 定位點，跟社團實際講法一樣；弧線走位、隊形範本、觀眾席 3D 預覽一應俱全。</p>
+    </div>
+    <div class="browser">
+      <div class="browser-bar"><i></i><i></i><i></i><span>stepsync／編排</span></div>
+      <figure class="ph shot" data-img="ui-editor.webp" data-label="StepSync 編排器畫面"></figure>
+    </div>
+  </section>
+
+  <!-- ========== 2. 最短走位與碰撞檢查：前後對照動畫 ========== -->
+  <section class="feat feat-assign">
+    <div class="assign-visual" aria-hidden="true">
+      <div class="assign-card">
+        <div class="assign-label bad">交叉、會撞到</div>
+        <svg viewBox="0 0 220 140" class="assign-svg">
+          <rect x="1" y="1" width="218" height="138" rx="14" fill="#2A1658"/>
+          <path d="M40 100 L180 45" stroke="#E04655" stroke-width="3" stroke-dasharray="7 5"/>
+          <path d="M180 100 L40 45" stroke="#E04655" stroke-width="3" stroke-dasharray="7 5"/>
+          <circle cx="110" cy="72" r="13" fill="none" stroke="#E04655" stroke-width="2.5"/>
+          <circle cx="40" cy="100" r="12" fill="#9B76FF"/><circle cx="180" cy="100" r="12" fill="#F58AB5"/>
+          <circle cx="180" cy="45" r="12" fill="none" stroke="#9B76FF" stroke-width="2.5"/><circle cx="40" cy="45" r="12" fill="none" stroke="#F58AB5" stroke-width="2.5"/>
+        </svg>
+        <div class="assign-metric">總移動 <b>10.3 m</b></div>
+      </div>
+      <div class="assign-arrow">一鍵<br>自動分配</div>
+      <div class="assign-card good">
+        <div class="assign-label ok">不交叉、走最短</div>
+        <svg viewBox="0 0 220 140" class="assign-svg">
+          <rect x="1" y="1" width="218" height="138" rx="14" fill="#16304A"/>
+          <path d="M40 100 L40 45" stroke="#5ACFB5" stroke-width="3" stroke-dasharray="7 5"/>
+          <path d="M180 100 L180 45" stroke="#5ACFB5" stroke-width="3" stroke-dasharray="7 5"/>
+          <circle cx="40" cy="100" r="12" fill="#9B76FF"/><circle cx="180" cy="100" r="12" fill="#F58AB5"/>
+          <circle cx="40" cy="45" r="12" fill="none" stroke="#9B76FF" stroke-width="2.5"/><circle cx="180" cy="45" r="12" fill="none" stroke="#F58AB5" stroke-width="2.5"/>
+        </svg>
+        <div class="assign-metric">總移動 <b>3.0 m</b></div>
+      </div>
+    </div>
+    <div class="feat-text">
+      <span class="feat-no">02</span>
+      <h2>撞到之前，<br>就先提醒你</h2>
+      <p>每次修改都會自動檢查：轉換途中相撞、兩人靠太近、幾拍內來不及走到、被前排擋住。按一下「自動分配」，用匈牙利演算法重新決定誰站哪個點，全隊走最少的路。</p>
+      <p class="fine">上面的數字是網站內建示範舞碼的實際計算結果。</p>
+    </div>
+  </section>
+
+  <!-- ========== 3. 多裝置即時同步：照片＋三支手機 ========== -->
+  <section class="feat feat-sync" id="sync">
+    <div class="feat-text">
+      <span class="feat-no">03</span>
+      <h2>隊長按播放，<br>所有手機一起動</h2>
+      <p>隊長的電腦放音樂，團員用自己的手機掃 QR code 加入排練房。系統先校正每支手機的時鐘，再讓大家各自推算現在第幾拍，網路短暫卡住畫面也不會停。</p>
+      <ul class="ticks">
+        <li>隊長手機當遙控器，自己也能下場跳</li>
+        <li>一鍵就位檢查，看誰還沒到位</li>
+        <li>團員哪一拍卡住，按一下就回報</li>
+      </ul>
+    </div>
+    <div class="sync-visual" aria-hidden="true">
+      <figure class="ph sync-photo peach" data-img="feat-group.webp" data-label="團體排練｜多人練隊形"></figure>
+      <div class="mini-phones">
+        <div class="mini"><span>小潁</span><b class="mcnt">1-1</b><em>原地</em></div>
+        <div class="mini"><span>阿哲</span><b class="mcnt">1-1</b><em>再 4 拍</em></div>
+        <div class="mini"><span>Kiki</span><b class="mcnt">1-1</b><em>原地</em></div>
+      </div>
+      <div class="sync-badge"><i></i>全部手機同步中</div>
+    </div>
+  </section>
+
+  <!-- ========== 4. 個人化走位指引：大手機＋標註 ========== -->
+  <section class="feat feat-guide">
+    <div class="guide-head">
+      <span class="feat-no">04</span>
+      <h2>每個人，都有自己的走位表</h2>
+      <p>不用在十幾個點裡找自己。手機只顯示你的位置、還剩幾拍、往哪個方向走、身邊是誰。快換位時畫面轉暖橘，該走了整個畫面變薄荷綠，眼角餘光就看得到。</p>
+    </div>
+    <div class="guide-stage">
+      <ul class="callouts left">
+        <li><b>大字拍數</b><span>從教室另一頭也看得到</span></li>
+        <li><b>方向箭頭</b><span>往哪走、約幾公尺</span></li>
+        <li><b>語音口令</b><span>「準備往左前，走 4 拍」</span></li>
+      </ul>
+      <div class="phone big-phone" aria-hidden="true">
+        <div class="phone-screen" id="gScreen">
+          <div class="p-top"><span class="p-name"><i id="gDot"></i><b id="gName"></b></span><span class="p-count" id="gCount">1-1</span></div>
+          <div class="p-beats" id="gBeats"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i></div>
+          <div class="p-card" id="gCard">
+            <div class="p-arrow" id="gArrow"><svg viewBox="0 0 40 40"><path d="M7 20h24M21 10l10 10-10 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <b id="gMain">原地</b><span id="gSub"></span>
+          </div>
+          <div class="p-next"><small>接下來</small><div id="gNext"></div></div>
+        </div>
+      </div>
+      <ul class="callouts right">
+        <li><b>身邊的人</b><span>用旁邊的人對位最直覺</span></li>
+        <li><b>自己先背</b><span>隊長還沒播放也能自己看</span></li>
+        <li><b>請假代位</b><span>空位、代位一眼看清楚</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ========== 5. 原版影片對照：照片＋並排介面 ========== -->
+  <section class="feat feat-cover" id="cover">
+    <div class="cover-visual" aria-hidden="true">
+      <div class="split">
+        <figure class="ph split-a lav" data-img="feat-kpop.webp" data-label="原版｜練習室影片"></figure>
+        <figure class="ph split-b mint" data-img="feat-video.webp" data-label="我們｜當天拍的練習影片"></figure>
+        <span class="tag tag-a">原版</span><span class="tag tag-b">我們</span>
+      </div>
+      <div class="wave">
+        <div class="wave-row"><span>原版</span><i class="w w1"></i></div>
+        <div class="wave-row"><span>我們</span><i class="w w2"></i></div>
+        <div class="wave-done">自動對齊完成，時間差 −12.30 秒</div>
+      </div>
+    </div>
+    <div class="feat-text">
+      <span class="feat-no">05</span>
+      <h2>跟原版練習室<br>放在一起看</h2>
+      <p>K-pop cover 最常做的事：把自己拍的影片和原版練習室並排。StepSync 會比對兩支影片的音樂節奏，自動算出時間差，不用再開剪輯 App 慢慢對。</p>
+      <ul class="ticks">
+        <li>並排、上下、疊影三種看法</li>
+        <li>原版鏡像，方向跟對著鏡子練一樣</li>
+        <li>0.25× 慢速、A-B 循環、逐格看</li>
+        <li>錄成左右對比影片，直接發給團員</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ========== 6. 鏡子跟跳：大照片＋疊加元素 ========== -->
+  <section class="feat feat-mirror" id="mirror">
+    <div class="mirror-wrap">
+      <figure class="ph mirror-photo peach" data-img="feat-mirror.webp" data-label="鏡子跟跳｜舞者在鏡子前練習" aria-hidden="true"></figure>
+      <div class="mirror-overlay" aria-hidden="true">
+        <span class="rec"><i></i>錄影中</span>
+        <span class="count-bubble">7</span>
+      </div>
+      <div class="mirror-text">
+        <span class="feat-no">06</span>
+        <h2>開鏡頭，<br>跟著原版跳</h2>
+        <p>一邊播原版，一邊是自己的鏡像畫面，也可以把原版半透明疊在鏡子上。按「錄下這次」會先倒數 5678，錄完一鍵送去原版對照，時間差已經自動對好。</p>
+        <a class="btn btn-primary" href="/app">打開鏡子跟跳</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 技術（期末專題說明） ========== -->
+  <section class="tech">
+    <div class="tech-text">
+      <h2>20 支手機，怎麼對準同一首歌？</h2>
+      <p>每支手機的時鐘都不一樣準，網路也有延遲。StepSync 用類似 NTP 的方法校正：每 2 秒量一次來回時間 RTT，算出時鐘差，再廣播「伺服器時間 T 的時候在第 C 拍」，讓每支手機自己推算。</p>
+      <div class="formula"><span>RTT ＝ t1 − t0</span><span>時鐘差 ≈ ts ＋ RTT ÷ 2 − t1</span></div>
+    </div>
+    <svg class="tech-svg" viewBox="0 0 440 260" aria-label="時鐘校正示意圖" font-family="Plus Jakarta Sans, Noto Sans TC, sans-serif">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="#F3F1F8"/></marker></defs>
+      <rect x="20" y="10" width="120" height="34" rx="17" fill="rgba(143,102,245,.22)"/><text x="80" y="32" text-anchor="middle" font-size="14" font-weight="700" fill="#C4B0FF">團員手機</text>
+      <rect x="300" y="10" width="120" height="34" rx="17" fill="rgba(90,207,181,.18)"/><text x="360" y="32" text-anchor="middle" font-size="14" font-weight="700" fill="#6FE0C5">伺服器</text>
+      <line x1="80" y1="50" x2="80" y2="250" stroke="#9B76FF" stroke-width="2.5"/>
+      <line x1="360" y1="50" x2="360" y2="250" stroke="#5ACFB5" stroke-width="2.5"/>
+      <line x1="80" y1="80" x2="356" y2="130" stroke="#F3F1F8" stroke-width="1.5" marker-end="url(#ar)"/>
+      <text x="200" y="96" font-size="13" fill="#F3F1F8" transform="rotate(10 200 96)">ping（t0）</text>
+      <line x1="360" y1="140" x2="84" y2="200" stroke="#F3F1F8" stroke-width="1.5" marker-end="url(#ar)"/>
+      <text x="200" y="164" font-size="13" fill="#F3F1F8" transform="rotate(-12 200 164)">pong（ts）</text>
+      <circle cx="80" cy="80" r="5" fill="#8054ED"/><text x="66" y="84" text-anchor="end" font-size="13" fill="#A8A2B8">t0</text>
+      <circle cx="80" cy="200" r="5" fill="#8054ED"/><text x="66" y="204" text-anchor="end" font-size="13" fill="#A8A2B8">t1</text>
+      <circle cx="360" cy="135" r="5" fill="#1C9E85"/><text x="372" y="139" font-size="13" fill="#A8A2B8">ts</text>
+      <path d="M96 80 V200" stroke="#F58AB5" stroke-width="2" stroke-dasharray="4 3"/><text x="104" y="232" font-size="13" font-weight="700" fill="#E0679B">來回時間 RTT</text>
+    </svg>
+  </section>
+
+  <section class="final">
+    <div class="final-bg" id="finalBg" aria-hidden="true"></div>
+    <h2>下一支舞，<br>從這裡開始排。</h2>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="/app">開始編排</a>
+      <a class="btn btn-ghost" href="/join.html">加入排練房</a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span class="logo"><span class="logo-dots" aria-hidden="true"><i></i><i></i><i></i></span>StepSync</span>
+  <span>網際網路應用期末專題　國立高雄師範大學 軟體工程與管理學系　蔡馨潁</span>
+</footer>
+
+<script src="core.js"></script>
+<script src="home.js"></script>
+</body>
+</html>
