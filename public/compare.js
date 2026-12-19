@@ -332,7 +332,16 @@
       const out = want < 0 || want > B.duration;
       B.classList.toggle('out', out);
       if (out) { if (!B.paused) B.pause(); return; }
-      if (force || Math.abs(B.currentTime - want) > 0.06) B.currentTime = want;
+      // 差很多才跳；差一點點用微調速度慢慢追上，避免電腦忙時一直跳造成卡頓
+      const diff = B.currentTime - want;
+      if (force || Math.abs(diff) > 0.3) {
+        if (force || !B.seeking) B.currentTime = want;
+        B.playbackRate = S.rate;
+      } else if (Math.abs(diff) > 0.04) {
+        B.playbackRate = S.rate * (diff > 0 ? 0.94 : 1.06);
+      } else if (B.playbackRate !== S.rate) {
+        B.playbackRate = S.rate;
+      }
       if (!A.paused && B.paused) B.play().catch(() => {});
     }
     function play() {
