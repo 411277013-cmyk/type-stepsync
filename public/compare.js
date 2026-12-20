@@ -326,22 +326,32 @@
     applyView();
 
     // ---------- 同步播放：原版是主時鐘，我們的影片 = 原版時間 + offset ----------
+    let seekLead = 0.25, seekT0 = 0, lastHard = 0;
+    B.addEventListener('seeked', () => {
+      if (!seekT0) return;
+      const d = (performance.now() - seekT0) / 1000 * S.rate;
+      seekLead = Math.min(1, Math.max(0.05, seekLead * 0.5 + d * 0.5));
+      seekT0 = 0;
+    });
     function sync(force) {
       if (!B.duration) return;
       const want = A.currentTime + S.offset;
       const out = want < 0 || want > B.duration;
       B.classList.toggle('out', out);
       if (out) { if (!B.paused) B.pause(); return; }
-      // 差很多才跳；差一點點用微調速度慢慢追上，避免電腦忙時一直跳造成卡頓
+      // 播放中盡量不去動「我們」的影片：一直改速度或一直跳都會讓畫面卡頓。
+      // 只有差超過 0.25 秒才跳一次（多跳一點預估讀取時間），且至少隔 1.5 秒才會再跳。
       const diff = B.currentTime - want;
-      if (force || Math.abs(diff) > 0.3) {
-        if (force || !B.seeking) B.currentTime = want;
-        B.playbackRate = S.rate;
-      } else if (Math.abs(diff) > 0.04) {
-        B.playbackRate = S.rate * (diff > 0 ? 0.94 : 1.06);
-      } else if (B.playbackRate !== S.rate) {
-        B.playbackRate = S.rate;
+      if (force) {
+        B.currentTime = want;
+      } else if (Math.abs(diff) > 0.25) {
+        const now = performance.now();
+        if (!B.seeking && now - lastHard > 1500) {
+          lastHard = now; seekT0 = now;
+          B.currentTime = Math.min(B.duration, want + (A.paused ? 0 : seekLead));
+        }
       }
+      if (B.playbackRate !== S.rate) B.playbackRate = S.rate;
       if (!A.paused && B.paused) B.play().catch(() => {});
     }
     function play() {
